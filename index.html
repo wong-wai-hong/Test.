@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Sec 1 Ultimate Frisbee Biomechanics Lab</title>
+    <meta name="description" content="Gamified WebXR Sports Science Lab">
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-environment-component@1.3.3/dist/aframe-environment-component.min.js"></script>
+    
+    <script>
+      // Simple Interactive Simulation Logic
+      AFRAME.registerComponent('frisbee-launcher', {
+        init: function () {
+          let el = this.el;
+          let dataText = document.querySelector('#telemetry-data');
+          let instructionText = document.querySelector('#instruction-box');
+          
+          el.addEventListener('click', function () {
+            // Simulate random Sec 1 throwing variations
+            let angles = [5, 12, 35, -15]; // Release angles in degrees
+            let forces = [12, 18, 8, 22];   // Force in Newtons
+            
+            let randomIdx = Math.floor(Math.random() * angles.length);
+            let chosenAngle = angles[randomIdx];
+            let chosenForce = forces[randomIdx];
+            
+            // Update HUD text with Biomechanical feedback
+            let Assessment = "";
+            if (chosenAngle === 12 && chosenForce === 18) {
+              Assessment = "PERFECT FLIGHT! Ideal lift-to-drag ratio.";
+              dataText.setAttribute('text', 'value', `Release Angle: ${chosenAngle}° (Optimal)\nForce: ${chosenForce}N\nResult: Clean Float`);
+              dataText.setAttribute('text', 'color', '#00FF00');
+            } else if (chosenAngle > 30) {
+              Assessment = "BLADE! Too steep. Air caught the bottom.";
+              dataText.setAttribute('text', 'value', `Release Angle: ${chosenAngle}° (Too High)\nForce: ${chosenForce}N\nResult: Stalled out`);
+              dataText.setAttribute('text', 'color', '#FF0055');
+            } else {
+              Assessment = "TURNOVER! Check wrist snap and force.";
+              dataText.setAttribute('text', 'value', `Release Angle: ${chosenAngle}°\nForce: ${chosenForce}N\nResult: Incomplete Pass`);
+              dataText.setAttribute('text', 'color', '#FFAA00');
+            }
+            
+            instructionText.setAttribute('text', 'value', Assessment);
+            
+            // Trigger a simple visual animation of the disc flying
+            el.setAttribute('animation', {
+              property: 'position',
+              to: `0 ${2 + (chosenAngle/10)} -15`,
+              dur: 1500,
+              easing: 'easeOutQuad'
+            });
+            
+            // Reset disc after 2 seconds
+            setTimeout(() => {
+              el.removeAttribute('animation');
+              el.setAttribute('position', '0 1.2 -1.5');
+            }, 2200);
+          });
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <a-scene cursor="rayOrigin: mouse">
+      
+      <a-entity environment="preset: neon; lighting: point; groundColor: #110022; grid: lines; gridColor: #00ffaa"></a-entity>
+      
+      <a-light type="ambient" color="#333"></a-light>
+      <a-light type="directional" color="#fff" intensity="0.5" position="-1 2 1"></a-light>
+
+      <a-ring color="#00FFFF" radius-inner="1.8" radius-outer="2" position="0 2.5 -15"
+              animation="property: rotation; to: 0 360 0; loop: true; dur: 5000; easing: linear">
+        <a-text value="AIM ZONE" align="center" position="0 2.5 0" color="#00FFFF" scale="1.5 1.5 1.5"></a-text>
+      </a-ring>
+
+      <a-cylinder id="frisbee" frisbee-launcher position="0 1.2 -1.5" radius="0.27" height="0.03" color="#FF0077"
+                  animation__spin="property: rotation; to: 0 360 0; loop: true; dur: 800; easing: linear">
+      </a-cylinder>
+
+      <a-entity position="-2.5 2.2 -3" rotation="0 25 0">
+        <a-plane width="2.2" height="1.5" color="#000" opacity="0.8"></a-plane>
+        <a-ring color="#FF0077" radius-inner="1.1" radius-outer="1.12" scale="1 0.7 1"></a-ring>
+        <a-text value="BIOMECHANICS HUD" color="#FF0077" align="center" position="0 0.5 0.01" width="4"></a-text>
+        <a-text id="telemetry-data" value="Click the Pink Disc\nto analyze your\nBackhand Release!" color="#FFFFFF" align="center" position="0 -0.1 0.01" width="3"></a-text>
+      </a-entity>
+
+      <a-entity position="2.5 2.2 -3" rotation="0 -25 0">
+        <a-plane width="2.2" height="1.5" color="#000" opacity="0.8"></a-plane>
+        <a-ring color="#00FFaa" radius-inner="1.1" radius-outer="1.12" scale="1 0.7 1"></a-ring>
+        <a-text value="COACH ASSESSMENT" color="#00FFaa" align="center" position="0 0.5 0.01" width="4"></a-text>
+        <a-text id="instruction-box" value="Syllabus Focus:\n1. Step out from pivot\n2. Keep disc flat\n3. Snap wrist" color="#FFFFFF" align="center" position="0 -0.1 0.01" width="3"></a-text>
+      </a-entity>
+
+      <a-entity camera position="0 1.6 0" look-controls>
+        <a-cursor color="#00FFFF"></a-cursor>
+      </a-entity>
+
+    </a-scene>
+  </body>
+</html>
