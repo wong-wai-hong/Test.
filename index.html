@@ -2,60 +2,107 @@
 <html>
   <head>
     <meta charset="utf-8">
-    <title>Sec 1 Ultimate Frisbee Biomechanics Lab</title>
+    <title>Sec 1 Ultimate Frisbee Biomechanics Lab - Pro Edition</title>
     <meta name="description" content="Gamified WebXR Sports Science Lab">
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-    <script src="https://unpkg.com/aframe-environment-component@1.3.3/dist/aframe-environment-component.min.js"></script>
     
     <script>
-      // Simple Interactive Simulation Logic
-      AFRAME.registerComponent('frisbee-launcher', {
+      // Production Gamification & Simulation Engine
+      AFRAME.registerComponent('biomechanics-engine', {
         init: function () {
+          this.throwing = false;
+          this.flightTime = 0;
+          this.currentScore = 0;
+          this.trajectoryMarkers = [];
+          
           let el = this.el;
-          let dataText = document.querySelector('#telemetry-data');
-          let instructionText = document.querySelector('#instruction-box');
+          let self = this;
           
           el.addEventListener('click', function () {
-            // Simulate random Sec 1 throwing variations
-            let angles = [5, 12, 35, -15]; // Release angles in degrees
-            let forces = [12, 18, 8, 22];   // Force in Newtons
+            if (self.throwing) return; // Prevent clicking mid-flight
             
-            let randomIdx = Math.floor(Math.random() * angles.length);
-            let chosenAngle = angles[randomIdx];
-            let chosenForce = forces[randomIdx];
+            // 1. CLEAR PREVIOUS TRAJECTORY TRACE
+            self.trajectoryMarkers.forEach(marker => marker.parentNode.removeChild(marker));
+            self.trajectoryMarkers = [];
             
-            // Update HUD text with Biomechanical feedback
-            let Assessment = "";
-            if (chosenAngle === 12 && chosenForce === 18) {
-              Assessment = "PERFECT FLIGHT! Ideal lift-to-drag ratio.";
-              dataText.setAttribute('text', 'value', `Release Angle: ${chosenAngle}° (Optimal)\nForce: ${chosenForce}N\nResult: Clean Float`);
-              dataText.setAttribute('text', 'color', '#00FF00');
-            } else if (chosenAngle > 30) {
-              Assessment = "BLADE! Too steep. Air caught the bottom.";
-              dataText.setAttribute('text', 'value', `Release Angle: ${chosenAngle}° (Too High)\nForce: ${chosenForce}N\nResult: Stalled out`);
-              dataText.setAttribute('text', 'color', '#FF0055');
-            } else {
-              Assessment = "TURNOVER! Check wrist snap and force.";
-              dataText.setAttribute('text', 'value', `Release Angle: ${chosenAngle}°\nForce: ${chosenForce}N\nResult: Incomplete Pass`);
-              dataText.setAttribute('text', 'color', '#FFAA00');
-            }
+            // 2. BIOMECHANICAL PROFILES (Syllabus-aligned variations)
+            let profiles = [
+              { angle: 12, force: 18, msg: "PERFECT! Ideal lift-to-drag ratio.\nClean wrist snap.", score: 500, color: "#00FFaa", tX: 0, tY: 2.5, tZ: -16, hudColor: "#00FF00" },
+              { angle: 35, force: 8, msg: "BLADE! Too steep.\nAir caught the bottom & stalled.", score: 50, color: "#FF0055", tX: -4, tY: 5, tZ: -12, hudColor: "#FF0055" },
+              { angle: 5, force: 24, msg: "LOW DRIVE! Too flat.\nNot enough lift time.", score: 150, color: "#FFAA00", tX: 2, tY: 0.8, tZ: -15, hudColor: "#FFAA00" }
+            ];
             
-            instructionText.setAttribute('text', 'value', Assessment);
+            // Pick a performance profile at random for simulation variety
+            let p = profiles[Math.floor(Math.random() * profiles.length)];
             
-            // Trigger a simple visual animation of the disc flying
-            el.setAttribute('animation', {
-              property: 'position',
-              to: `0 ${2 + (chosenAngle/10)} -15`,
-              dur: 1500,
-              easing: 'easeOutQuad'
+            // 3. UPDATE GAUGES AND HUD DYNAMICALLY
+            document.querySelector('#telemetry-data').setAttribute('text', {
+              value: `ANGLE: ${p.angle} deg\nFORCE: ${p.force} N`,
+              color: p.hudColor
+            });
+            document.querySelector('#instruction-box').setAttribute('text', {
+              value: p.msg,
+              color: p.color
             });
             
-            // Reset disc after 2 seconds
-            setTimeout(() => {
-              el.removeAttribute('animation');
-              el.setAttribute('position', '0 1.2 -1.5');
-            }, 2200);
+            // Add score and flash indicator
+            self.currentScore += p.score;
+            document.querySelector('#score-display').setAttribute('text', 'value', `SCORE: ${self.currentScore}`);
+            
+            // Scale HUD graphical gauge bars (Animate scale x-axis based on values)
+            document.querySelector('#angle-bar').setAttribute('scale', `${p.angle / 40} 1 1`);
+            document.querySelector('#force-bar').setAttribute('scale', `${p.force / 30} 1 1`);
+            
+            // 4. TRIGGER FLIGHT ENGINE
+            self.throwing = true;
+            self.flightTime = 0;
+            self.activeProfile = p;
+            el.setAttribute('position', '0 1.2 -1.5');
           });
+        },
+        
+        tick: function (time, timeDelta) {
+          if (!this.throwing) return;
+          
+          this.flightTime += timeDelta / 1000; // Convert to seconds
+          let t = this.flightTime;
+          let duration = 1.5; // Flight duration limit
+          let progress = Math.min(t / duration, 1);
+          
+          let p = this.activeProfile;
+          
+          // Calculate parabolic arc vectors
+          let currentX = p.tX * progress;
+          let currentZ = -1.5 + (p.tZ - (-1.5)) * progress;
+          // Calculate exponential loft curves based on throwing angle physics
+          let currentY = 1.2 + (p.tY - 1.2) * progress + Math.sin(progress * Math.PI) * (p.angle * 0.12);
+          
+          // Apply position adjustments to frisbee 3D asset
+          this.el.setAttribute('position', `${currentX} ${currentY} ${currentZ}`);
+          
+          // 5. TRAJECTORY TRACE SPARKERS (Generates glowing neon trace lines)
+          if (t % 0.1 < 0.03 && progress < 0.95) {
+            let traceDot = document.createElement('a-sphere');
+            traceDot.setAttribute('position', `${currentX} ${currentY} ${currentZ}`);
+            traceDot.setAttribute('radius', '0.05');
+            traceDot.setAttribute('color', '#00FFFF');
+            traceDot.setAttribute('material', 'emissive: #00FFFF; emissiveIntensity: 3');
+            this.el.sceneEl.appendChild(traceDot);
+            this.trajectoryMarkers.push(traceDot);
+          }
+          
+          // Landing sequence complete
+          if (progress >= 1) {
+            this.throwing = false;
+            let discEl = this.el;
+            // Respawn disc back on launching platform after brief delay
+            setTimeout(() => {
+              if (!this.throwing) {
+                discEl.setAttribute('position', '0 1.2 -1.5');
+                discEl.setAttribute('rotation', '0 0 0');
+              }
+            }, 2000);
+          }
         }
       });
     </script>
@@ -63,36 +110,59 @@
   <body>
     <a-scene cursor="rayOrigin: mouse">
       
-      <a-entity environment="preset: neon; lighting: point; groundColor: #110022; grid: lines; gridColor: #00ffaa"></a-entity>
+      <a-sky color="#060112"></a-sky>
+      <a-plane rotation="-90 0 0" width="100" height="100" color="#0d0321"></a-plane>
+      <a-plane rotation="-90 0 0" width="30" height="60" position="0 0.01 -20" color="#12052e" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='none' stroke='%23390099' stroke-width='2'/></svg>" repeat="10 20"></a-plane>
       
-      <a-light type="ambient" color="#333"></a-light>
-      <a-light type="directional" color="#fff" intensity="0.5" position="-1 2 1"></a-light>
+      <a-box position="-10 10 -25" width="0.5" height="20" depth="0.5" color="#390099" material="emissive: #390099; emissiveIntensity: 2"></a-box>
+      <a-box position="10 10 -25" width="0.5" height="20" depth="0.5" color="#390099" material="emissive: #390099; emissiveIntensity: 2"></a-box>
+      
+      <a-light type="ambient" color="#2c1654"></a-light>
+      <a-light type="directional" position="2 4 3" intensity="0.8" color="#a100ff"></a-light>
 
-      <a-ring color="#00FFFF" radius-inner="1.8" radius-outer="2" position="0 2.5 -15"
-              animation="property: rotation; to: 0 360 0; loop: true; dur: 5000; easing: linear">
-        <a-text value="AIM ZONE" align="center" position="0 2.5 0" color="#00FFFF" scale="1.5 1.5 1.5"></a-text>
-      </a-ring>
+      <a-entity position="0 2.5 -16">
+        <a-ring color="#FF0055" radius-inner="2.8" radius-outer="3.0" material="emissive: #FF0055; emissiveIntensity: 1.5"></a-ring>
+        <a-ring color="#FFAA00" radius-inner="1.8" radius-outer="2.0" material="emissive: #FFAA00; emissiveIntensity: 1.5"></a-ring>
+        <a-ring color="#00FFaa" radius-inner="0.8" radius-outer="1.0" material="emissive: #00FFaa; emissiveIntensity: 2">
+          <a-text value="BULLSEYE" align="center" position="0 0.3 0" color="#00FFaa" width="5" font="monoid"></a-text>
+        </a-ring>
+      </a-entity>
 
-      <a-cylinder id="frisbee" frisbee-launcher position="0 1.2 -1.5" radius="0.27" height="0.03" color="#FF0077"
-                  animation__spin="property: rotation; to: 0 360 0; loop: true; dur: 800; easing: linear">
+      <a-text id="score-display" value="SCORE: 0" position="0 4.2 -3" align="center" color="#00FFFF" width="8" font="mozillavr"></a-text>
+
+      <a-entity position="-2.2 2 -2.5" rotation="5 20 0">
+        <a-plane width="1.8" height="1.3" color="#0a0216" opacity="0.9" material="transparent: true; side: double; strokeColor: #00FFFF; strokeWidth: 5"></a-plane>
+        <a-text value="BIOMECHANICS HUD" color="#00FFFF" align="center" position="0 0.5 0.02" width="3" font="monoid"></a-text>
+        <a-text id="telemetry-data" value="ANGLE: --\nFORCE: --" color="#FFFFFF" align="center" position="0 0.2 0.02" width="2.8"></a-text>
+        
+        <a-text value="ANGLE PROFILE" position="-0.7 -0.1 0.02" color="#aaa" width="1.8"></a-text>
+        <a-plane position="0 -0.2 0.02" width="1.4" height="0.1" color="#333"></a-plane>
+        <a-plane id="angle-bar" position="-0.7 -0.2 0.03" width="1.4" height="0.1" color="#FF0055" material="emissive: #FF0055" scale="0.001 1 1" pivot="-0.7 0 0"></a-plane>
+        
+        <a-text value="FORCE PROFILE" position="-0.7 -0.35 0.02" color="#aaa" width="1.8"></a-text>
+        <a-plane position="0 -0.45 0.02" width="1.4" height="0.1" color="#333"></a-plane>
+        <a-plane id="force-bar" position="-0.7 -0.45 0.03" width="1.4" height="0.1" color="#00FFaa" material="emissive: #00FFaa" scale="0.001 1 1" pivot="-0.7 0 0"></a-plane>
+      </a-entity>
+
+      <a-entity position="2.2 2 -2.5" rotation="5 -20 0">
+        <a-plane width="1.8" height="1.3" color="#0a0216" opacity="0.9" material="transparent: true; side: double"></a-plane>
+        <a-text value="COACH ASSISTANT" color="#FFAA00" align="center" position="0 0.5 0.02" width="3" font="monoid"></a-text>
+        <a-text id="instruction-box" value="CLICK DISK TO LAUNCH\n\nAim for perfect flight path\n12 deg release point!" color="#FFFFFF" align="center" position="0 -0.1 0.02" width="2.6"></a-text>
+      </a-entity>
+
+      <a-entity id="frisbee-package" biomechanics-engine position="0 1.2 -1.5"
+                animation="property: rotation; to: 0 360 0; loop: true; dur: 600; easing: linear">
+        <a-cylinder radius="0.25" height="0.04" color="#a100ff" material="roughness: 0.2; metalness: 0.5"></a-cylinder>
+        <a-cylinder radius="0.21" height="0.045" position="0 0.005 0" color="#ff00aa" material="emissive: #ff00aa; emissiveIntensity: 0.5"></a-cylinder>
+        <a-sphere radius="0.04" position="0 0.025 0" color="#00FFFF" material="emissive: #00FFFF; emissiveIntensity: 2"></a-sphere>
+      </a-entity>
+      
+      <a-cylinder position="0 0 -1.5" radius="0.3" height="1.1" color="#222" material="roughness: 0.8">
+        <a-ring color="#00FFFF" position="0 0.56 0" rotation="-90 0 0" radius-inner="0.28" radius-outer="0.3" material="emissive: #00FFFF"></a-ring>
       </a-cylinder>
 
-      <a-entity position="-2.5 2.2 -3" rotation="0 25 0">
-        <a-plane width="2.2" height="1.5" color="#000" opacity="0.8"></a-plane>
-        <a-ring color="#FF0077" radius-inner="1.1" radius-outer="1.12" scale="1 0.7 1"></a-ring>
-        <a-text value="BIOMECHANICS HUD" color="#FF0077" align="center" position="0 0.5 0.01" width="4"></a-text>
-        <a-text id="telemetry-data" value="Click the Pink Disc\nto analyze your\nBackhand Release!" color="#FFFFFF" align="center" position="0 -0.1 0.01" width="3"></a-text>
-      </a-entity>
-
-      <a-entity position="2.5 2.2 -3" rotation="0 -25 0">
-        <a-plane width="2.2" height="1.5" color="#000" opacity="0.8"></a-plane>
-        <a-ring color="#00FFaa" radius-inner="1.1" radius-outer="1.12" scale="1 0.7 1"></a-ring>
-        <a-text value="COACH ASSESSMENT" color="#00FFaa" align="center" position="0 0.5 0.01" width="4"></a-text>
-        <a-text id="instruction-box" value="Syllabus Focus:\n1. Step out from pivot\n2. Keep disc flat\n3. Snap wrist" color="#FFFFFF" align="center" position="0 -0.1 0.01" width="3"></a-text>
-      </a-entity>
-
       <a-entity camera position="0 1.6 0" look-controls>
-        <a-cursor color="#00FFFF"></a-cursor>
+        <a-cursor color="#00FFFF" material="emissive: #00FFFF" scale="1.5 1.5 1.5"></a-cursor>
       </a-entity>
 
     </a-scene>
